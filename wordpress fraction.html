@@ -1,0 +1,69 @@
+<script>
+(function(){
+  function enhance(root){
+    var containers = root.querySelectorAll(
+      '.gallery__slider .swiper, .gallery__slider .swiper-container, .elementor-image-carousel-wrapper.swiper, .elementor-image-carousel-wrapper.swiper-container'
+    );
+    containers.forEach(function(container){
+      if(container.dataset.fractionBound) return;
+      container.dataset.fractionBound = '1';
+      var fractionEl = container.querySelector('.swiper-pagination-fraction');
+      if(!fractionEl){
+        fractionEl = document.createElement('div');
+        fractionEl.className = 'swiper-pagination-fraction';
+        container.appendChild(fractionEl);
+      }
+      function totalSlides(){
+        var t = container.querySelectorAll('.swiper-wrapper .swiper-slide:not(.swiper-slide-duplicate)').length;
+        return t || container.querySelectorAll('.swiper-wrapper .swiper-slide').length;
+      }
+      function currentIndex(){
+        var inst = container.swiper || container._swiper;
+        if(inst && (typeof inst.realIndex === 'number' || typeof inst.activeIndex === 'number')){
+          return (typeof inst.realIndex === 'number' ? inst.realIndex : inst.activeIndex) + 1;
+        }
+        var active = container.querySelector('.swiper-slide.swiper-slide-active');
+        if(active){
+          var di = active.getAttribute('data-swiper-slide-index');
+          if(di !== null) return (parseInt(di,10)||0) + 1;
+          var slides = Array.from(container.querySelectorAll('.swiper-wrapper .swiper-slide:not(.swiper-slide-duplicate)'));
+          var pos = slides.indexOf(active);
+          return (pos >= 0 ? pos : 0) + 1;
+        }
+        return 1;
+      }
+      function render(){
+        fractionEl.textContent = currentIndex() + ' / ' + totalSlides();
+      }
+      var inst = container.swiper || container._swiper;
+      if(inst && inst.on){
+        inst.on('slideChange', render);
+        render();
+      } else {
+        var wrapper = container.querySelector('.swiper-wrapper');
+        if(wrapper){
+          var mo = new MutationObserver(render);
+          mo.observe(wrapper, {subtree:true, attributes:true, attributeFilter:['class']});
+        }
+        render();
+      }
+    });
+  }
+
+  if(window.jQuery && typeof elementorFrontend !== 'undefined'){
+    jQuery(window).on('elementor/frontend/init', function(){
+      if(elementorFrontend.hooks && elementorFrontend.hooks.addAction){
+        elementorFrontend.hooks.addAction('frontend/element_ready/image-carousel.default', function($scope){ enhance($scope[0]); });
+        elementorFrontend.hooks.addAction('frontend/element_ready/media-carousel.default', function($scope){ enhance($scope[0]); });
+      }
+      enhance(document);
+    });
+  } else {
+    document.addEventListener('DOMContentLoaded', function(){
+      enhance(document);
+      var iv = setInterval(function(){ enhance(document); }, 300);
+      setTimeout(function(){ clearInterval(iv); }, 6000);
+    });
+  }
+})();
+</script>
